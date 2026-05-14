@@ -1,121 +1,54 @@
 import streamlit as st
 
-
-
-hide_st_style = """
-            <style>
-            #MainMenu {visibility: hidden;}
-            footer {visibility: hidden;}
-            header {visibility: hidden;}
-            /* BOTÃO FLUTUANTE INFERIOR DIREITO */
-            button[kind="header"] {
-                display: none;
-            }
-            
-            /* BOTÃO MANAGE APP */
-            [data-testid="manage-app-button"] {
-                display: none !important;
-            }
-
-            * 1. essa linha remove a toolbar Principal lá de Cima
-                #MainMenu {visibility: hidden;}
-                footer {visibility: hidden;}
-                header {visibility: hidden;}
-                
-                /* Essa linha remove a toolbar e info de usuario streamlit em baixo
-                div[data-testid="stStatusWidget"] {display: none;}
-                .stDeployButton {display: none;}
-                [data-testid="stToolbar"] {display: none;}
-                button[title="View source on GitHub"] {display: none;}
-            
-            </style>
-            """
-st.markdown(hide_st_style, unsafe_allow_html=True)
-
-
-
-# 1. Configuração da Página
+# 1. Configuração da Página (OBRIGATÓRIO ser o primeiro comando)
 st.set_page_config(
     page_title="TECADI - Hub Acuracidade",
     page_icon="🏢",
     layout="wide"
 )
 
-# REMOVE BRANDING STREAMLIT
-hide_streamlit_style = """
-<style>
-
-/* MENU SUPERIOR */
-#MainMenu {
-    visibility: hidden;
-}
-
-/* HEADER */
-header {
-    visibility: hidden;
-}
-
-/* FOOTER */
-footer {
-    visibility: hidden;
-}
-
-/* BOTÃO DEPLOY */
-.stDeployButton {
-    display: none;
-}
-
-/* TOOLBAR SUPERIOR */
-[data-testid="stToolbar"] {
-    display: none;
-}
-
-/* DECORAÇÃO SUPERIOR */
-[data-testid="stDecoration"] {
-    display: none;
-}
-
-/* STATUS */
-[data-testid="stStatusWidget"] {
-    display: none;
-}
-
-/* BOTÃO FLUTUANTE INFERIOR DIREITO */
-button[kind="header"] {
-    display: none;
-}
-
-/* BOTÃO MANAGE APP - ABORDAGEM AGRESSIVA */
-[data-testid="manage-app-button"] {
-    display: none !important;
-}
-._terminalButton_rix23_138 {
-    display: none !important;
-}
-._profileImage_gzau3_78 _darkThemeShadow_gzau3_91 {
-   display: none !important;
-}
-
-[class*="managedApp"] {
-    display: none !important;
-}
-.stAppDeployButton {
-    display: none !important;
-}
-/* Esconde qualquer botão fixo no canto inferior direito */
-div[style*="position: fixed"] button {
-    display: none !important;
-}
-
-
-</style>
-"""
-
-st.markdown(hide_streamlit_style, unsafe_allow_html=True)
-
-# 2. Estilização Estilo "Netflix Corporativo"
+# 2. REMOÇÃO DE BRANDING E ESTILIZAÇÃO (Unindo seus dois blocos originais)
 st.markdown("""
     <style>
+    /* Seção de Ocultar Elementos (O que estava nos seus dois blocos) */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
+    
+    button[kind="header"] {
+        display: none;
+    }
+    
+    [data-testid="manage-app-button"] {
+        display: none !important;
+    }
+
+    div[data-testid="stStatusWidget"] {display: none;}
+    .stDeployButton {display: none;}
+    [data-testid="stToolbar"] {display: none;}
+    button[title="View source on GitHub"] {display: none;}
+    [data-testid="stDecoration"] {display: none;}
+
+    ._terminalButton_rix23_138 {
+        display: none !important;
+    }
+    ._profileImage_gzau3_78 _darkThemeShadow_gzau3_91 {
+       display: none !important;
+    }
+
+    [class*="managedApp"] {
+        display: none !important;
+    }
+    .stAppDeployButton {
+        display: none !important;
+    }
+    
+    /* Esconde qualquer botão fixo no canto inferior direito */
+    div[style*="position: fixed"] button {
+        display: none !important;
+    }
+
+    /* ESTILO NETFLIX CORPORATIVO */
     .stApp {
         background-color: #050C16;
         font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -163,7 +96,6 @@ st.markdown("""
         position: relative; 
     }
 
-    /* Target _blank evita o loop de redirecionamento do Streamlit Cloud */
     .full-card-link {
         position: absolute;
         width: 100%;
