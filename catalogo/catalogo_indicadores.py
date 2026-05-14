@@ -64,6 +64,13 @@ button[kind="header"] {
     display: none;
 }
 
+/* BOTÃO MANAGE APP */
+[data-testid="manage-app-button"] {
+    display: none !important;
+}
+
+
+
 </style>
 """
 
