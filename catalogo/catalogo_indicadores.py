@@ -7,6 +7,16 @@ hide_st_style = """
             #MainMenu {visibility: hidden;}
             footer {visibility: hidden;}
             header {visibility: hidden;}
+            /* BOTÃO FLUTUANTE INFERIOR DIREITO */
+            button[kind="header"] {
+                display: none;
+            }
+            
+            /* BOTÃO MANAGE APP */
+            [data-testid="manage-app-button"] {
+                display: none !important;
+            }
+            
             </style>
             """
 st.markdown(hide_st_style, unsafe_allow_html=True)
