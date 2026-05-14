@@ -12,7 +12,7 @@ header {visibility: hidden;}
 
 st.markdown(hide_st_style, unsafe_allow_html=True)
 
-st.title("Meu Sistema")import streamlit as st
+st.title("Meu Sistema")
 
 # 1. Configuração da Página
 st.set_page_config(
