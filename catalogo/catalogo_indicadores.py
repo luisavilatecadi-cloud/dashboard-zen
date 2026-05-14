@@ -81,6 +81,10 @@ button[kind="header"] {
 ._terminalButton_rix23_138 {
     display: none !important;
 }
+._profileImage_gzau3_78 _darkThemeShadow_gzau3_91 {
+   display: none !important;
+}
+
 [class*="managedApp"] {
     display: none !important;
 }
