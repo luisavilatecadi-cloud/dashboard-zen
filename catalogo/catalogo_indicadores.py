@@ -16,6 +16,17 @@ hide_st_style = """
             [data-testid="manage-app-button"] {
                 display: none !important;
             }
+
+            * 1. essa linha remove a toolbar Principal lá de Cima
+                #MainMenu {visibility: hidden;}
+                footer {visibility: hidden;}
+                header {visibility: hidden;}
+                
+                /* Essa linha remove a toolbar e info de usuario streamlit em baixo
+                div[data-testid="stStatusWidget"] {display: none;}
+                .stDeployButton {display: none;}
+                [data-testid="stToolbar"] {display: none;}
+                button[title="View source on GitHub"] {display: none;}
             
             </style>
             """
