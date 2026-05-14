@@ -78,7 +78,7 @@ button[kind="header"] {
 [data-testid="manage-app-button"] {
     display: none !important;
 }
-[class*="_terminalButton"] {
+._terminalButton_rix23_138 {
     display: none !important;
 }
 [class*="managedApp"] {
