@@ -1,5 +1,19 @@
 import streamlit as st
 
+st.set_page_config(page_title="Meu App")
+
+hide_st_style = """
+<style>
+#MainMenu {visibility: hidden;}
+footer {visibility: hidden;}
+header {visibility: hidden;}
+</style>
+"""
+
+st.markdown(hide_st_style, unsafe_allow_html=True)
+
+st.title("Meu Sistema")import streamlit as st
+
 # 1. Configuração da Página
 st.set_page_config(
     page_title="TECADI - Hub Acuracidade",
