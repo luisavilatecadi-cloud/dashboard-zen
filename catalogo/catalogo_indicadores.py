@@ -74,11 +74,23 @@ button[kind="header"] {
     display: none;
 }
 
-/* BOTÃO MANAGE APP */
+/* BOTÃO MANAGE APP - ABORDAGEM AGRESSIVA */
 [data-testid="manage-app-button"] {
     display: none !important;
 }
-
+[class*="_terminalButton"] {
+    display: none !important;
+}
+[class*="managedApp"] {
+    display: none !important;
+}
+.stAppDeployButton {
+    display: none !important;
+}
+/* Esconde qualquer botão fixo no canto inferior direito */
+div[style*="position: fixed"] button {
+    display: none !important;
+}
 
 
 </style>
