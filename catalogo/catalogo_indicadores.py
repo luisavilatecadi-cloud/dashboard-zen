@@ -7,6 +7,55 @@ st.set_page_config(
     layout="wide"
 )
 
+# REMOVE BRANDING STREAMLIT
+hide_streamlit_style = """
+<style>
+
+/* MENU SUPERIOR */
+#MainMenu {
+    visibility: hidden;
+}
+
+/* HEADER */
+header {
+    visibility: hidden;
+}
+
+/* FOOTER */
+footer {
+    visibility: hidden;
+}
+
+/* BOTÃO DEPLOY */
+.stDeployButton {
+    display: none;
+}
+
+/* TOOLBAR SUPERIOR */
+[data-testid="stToolbar"] {
+    display: none;
+}
+
+/* DECORAÇÃO SUPERIOR */
+[data-testid="stDecoration"] {
+    display: none;
+}
+
+/* STATUS */
+[data-testid="stStatusWidget"] {
+    display: none;
+}
+
+/* BOTÃO FLUTUANTE INFERIOR DIREITO */
+button[kind="header"] {
+    display: none;
+}
+
+</style>
+"""
+
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+
 # 2. Estilização Estilo "Netflix Corporativo"
 st.markdown("""
     <style>
