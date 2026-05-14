@@ -1,16 +1,58 @@
 import streamlit as st
 
-st.set_page_config(page_title="Meu App")
+st.set_page_config(
+    page_title="Meu Sistema",
+    layout="wide"
+)
 
-hide_st_style = """
+# ESCONDER ELEMENTOS STREAMLIT
+hide_streamlit_style = """
 <style>
-#MainMenu {visibility: hidden;}
-footer {visibility: hidden;}
-header {visibility: hidden;}
+
+/* Menu hamburguer */
+#MainMenu {
+    visibility: hidden;
+}
+
+/* Rodapé */
+footer {
+    visibility: hidden;
+}
+
+/* Header */
+header {
+    visibility: hidden;
+}
+
+/* Botão flutuante inferior direito */
+[data-testid="stToolbar"] {
+    display: none;
+}
+
+[data-testid="stDecoration"] {
+    display: none;
+}
+
+[data-testid="stStatusWidget"] {
+    visibility: hidden;
+    height: 0%;
+    position: fixed;
+}
+
+/* Deploy button */
+.stDeployButton {
+    display: none;
+}
+
+/* Botão inferior direito novo layout */
+button[kind="header"] {
+    display: none;
+}
+
 </style>
 """
 
-st.markdown(hide_st_style, unsafe_allow_html=True)
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
 st.title("Meu Sistema")
 
