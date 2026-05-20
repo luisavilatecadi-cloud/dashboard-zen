@@ -338,7 +338,19 @@ with monitor_box.container():
         if aba == 0: # --- ABA CARDS ---
             with st.container(key=f"cards_{st.session_state.render_count}"):
                 st.markdown("<h4 style='color: #1D569B; margin-bottom: 10px;'>📊 Visão Geral - Métricas do Dia</h4>", unsafe_allow_html=True)
-            
+                st.markdown(
+                    f"""
+                    <div style='
+                        text-align:left;
+                        color:black;
+                        font-size:12px;
+                        margin-bottom:5px;
+                    '>
+                    🕒 Atualizado em: {ultima_atualizacao}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
                 # 1. DEFINIÇÃO DAS DATAS (Ajustado para fuso de Brasília)
                 fuso_br = pytz.timezone('America/Sao_Paulo')
                 agora_br = datetime.now(fuso_br)
