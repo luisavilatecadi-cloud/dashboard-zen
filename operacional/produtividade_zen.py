@@ -30,6 +30,25 @@ def formatar_br(valor):
     except:
         return "0"
 
+def obter_data_atualizacao(df, coluna_data='Data'):
+    try:
+        data_max = pd.to_datetime(df[coluna_data], errors='coerce').max()
+
+        if pd.isna(data_max):
+            return "Sem data"
+
+        meses_pt = {
+            1: 'JAN', 2: 'FEV', 3: 'MAR', 4: 'ABR',
+            5: 'MAI', 6: 'JUN', 7: 'JUL', 8: 'AGO',
+            9: 'SET', 10: 'OUT', 11: 'NOV', 12: 'DEZ'
+        }
+
+        return f"{data_max.day:02d}/{meses_pt[data_max.month]} {data_max.strftime('%H:%M')}"
+
+    except:
+        return "Indisponível"
+
+
 # --- BLOCO DE CSS ÚNICO E DINÂMICO ---
 st.markdown(f"""
     <style>
@@ -202,6 +221,17 @@ def load_all_data():
         return None, None, None, None, None, str(e)
 
 df_f, df_i, df_p_proc, df_c, df_p_pul, erro = load_all_data()
+# --- DATA DA ÚLTIMA ATUALIZAÇÃO ---
+try:
+    ultima_data = pd.to_datetime(
+        df_f['Finalizada em'],
+        format='%d/%m/%Y-%H:%M:%S',
+        errors='coerce'
+    ).max()
+
+    ultima_atualizacao = ultima_data.strftime('%d/%m/%Y %H:%M')
+except:
+    ultima_atualizacao = "N/D"
 
 # --- PREPARAÇÃO DOS PENDENTES POR TIPO ---
 if df_p_proc is not None:
@@ -414,53 +444,95 @@ with monitor_box.container():
         elif aba == 1: # LINHAS
             # col_int mudou para 'Linhas' (conforme sua imagem)
             st.plotly_chart(criar_figura(df_f, df_i, 'Linhas montadas', 'Linhas', "Linhas: Realizado vs Integrado" , meta=3000), use_container_width=True)
-            
+            st.markdown(
+                    f"""
+                    <div style='
+                        text-align:left;
+                        color:black;
+                        font-size:12px;
+                        margin-bottom:5px;
+                    '>
+                    🕒 Atualizado em: {ultima_atualizacao}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
         
         elif aba == 2: # PEÇAS
             # Adicionada a meta de 18.000 conforme solicitado
             st.plotly_chart(criar_figura(df_f, df_i, 'Peças montadas', 'Peças', "Peças: Realizado vs Integrado", meta=18000), use_container_width=True)
-        
+            st.markdown(
+                    f"""
+                    <div style='
+                        text-align:left;
+                        color:black;
+                        font-size:12px;
+                        margin-bottom:5px;
+                    '>
+                    🕒 Atualizado em: {ultima_atualizacao}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
         elif aba == 3: # PEDIDOS
             # col_int mudou para 'Pedidos'
             st.plotly_chart(criar_figura(df_f, df_i, 'Código', 'Pedidos', "Pedidos: Realizado vs Integrado", op="count"), use_container_width=True)
+            st.markdown(
+                    f"""
+                    <div style='
+                        text-align:left;
+                        color:black;
+                        font-size:12px;
+                        margin-bottom:5px;
+                    '>
+                    🕒 Atualizado em: {ultima_atualizacao}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
         elif aba == 4: # --- ABA BACKLOG (PENDENTES D+2) ---
             with st.container(key=f"backlog_{st.session_state.render_count}"):
                 st.markdown("<h3 style='color: #1D569B; font-weight: 800;'>📋 Backlog de Pedidos (Atrasados D+2)</h3>", unsafe_allow_html=True)
-            
-                # 1. IDENTIFICAÇÃO DINÂMICA E LIMPEZA
+                st.markdown(
+                    f"""
+                    <div style='
+                        text-align:left;
+                        color:black;
+                        font-size:12px;
+                        margin-bottom:5px;
+                    '>
+                    🕒 Atualizado em: {ultima_atualizacao}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+                # 1. LIMPEZA E CÓPIA
                 df_backlog = df_p_proc.copy()
                 df_backlog.columns = df_backlog.columns.str.strip()
 
-                # Identificar colunas de data e hora
-                col_data = next((c for c in ['Data', 'Data Integração', 'Data Pedido'] if c in df_backlog.columns), df_backlog.columns[0])
-                col_hora = next((c for c in ['Hora', 'Hora Integração', 'Hora Pedido'] if c in df_backlog.columns), df_backlog.columns[1])
-            
-                # 2. CRIAR TIMESTAMP E CALCULAR PRAZO (SEM ERRO DE TIMEDELTA)
-                # Convertemos para datetime completo do Pandas (Timestamp)
+                # CORREÇÃO 1: A coluna correta é "Criado em" (formato: "DD/MM/YYYY-HH:MM:SS")
+                # As colunas 'Data', 'Hora', 'Data Integração' NÃO existem neste arquivo.
+                # Não separamos data e hora — já estão juntas em "Criado em".
                 df_backlog['Data_Hora_Integracao'] = pd.to_datetime(
-                    df_backlog[col_data].astype(str).str.split(' ').str[0] + ' ' + df_backlog[col_hora].astype(str),
+                    df_backlog['Criado em'],
+                    format='%d/%m/%Y-%H:%M:%S',
                     errors='coerce'
                 )
             
-                # Pegamos o momento atual como Timestamp para comparação direta
+                # Momento atual (sem fuso, para comparação direta)
                 fuso_br = pytz.timezone('America/Sao_Paulo')
-                agora = pd.Timestamp.now(tz=fuso_br).normalize().tz_localize(None) 
-                # O tz_localize(None) remove o fuso após converter, para evitar erro de comparação com datas simples
+                agora = pd.Timestamp.now(tz=fuso_br).normalize().tz_localize(None)
 
                 def calcular_limite_v2(dt):
                     if pd.isna(dt):
                         return pd.NaT
-                
-                    # Racional: Se integrou às 16h ou depois, o "Dia 0" é o dia seguinte
-                    # Usamos normalize() para garantir que trabalhamos apenas com a data na comparação final
+                    # Se integrou às 16h ou depois, o "Dia 0" começa no dia seguinte
                     data_base = dt.normalize() if dt.hour < 16 else (dt + pd.Timedelta(days=1)).normalize()
-                
-                    # Prazo final é Data Base + 2 dias
                     return data_base + pd.Timedelta(days=2)
 
                 df_backlog['Data_Limite'] = df_backlog['Data_Hora_Integracao'].apply(calcular_limite_v2)
             
-                # Filtro de Backlog: Data Limite é ANTERIOR a hoje
+                # Filtro de Backlog: Data Limite ANTERIOR a hoje
                 df_atrasados = df_backlog[df_backlog['Data_Limite'] < agora].copy()
 
                 # 3. CÁLCULO DE DIAS DE ATRASO
@@ -469,16 +541,20 @@ with monitor_box.container():
                 else:
                     df_atrasados['Dias_Atraso'] = 0
 
-                # 4. CONTADORES (KPIs)
-                col_qtd = next((c for c in ['Qtd', 'QTD Enviada', 'Peças'] if c in df_backlog.columns), None)
-                col_linhas = next((c for c in ['Linhas', 'Linhas Enviadas'] if c in df_backlog.columns), None)
+                # CORREÇÃO 2: Nomes corretos das colunas de KPI no arquivo real
+                # 'Peças' → 'Peças solicitadas' | 'Linhas' → 'Linhas pendentes' | 'Nº Pedido' → 'Código'
+                col_qtd    = next((c for c in ['Peças solicitadas', 'Qtd', 'QTD Enviada', 'Peças'] if c in df_backlog.columns), None)
+                col_linhas = next((c for c in ['Linhas pendentes', 'Linhas totais', 'Linhas', 'Linhas Enviadas'] if c in df_backlog.columns), None)
+                col_pedido = next((c for c in ['Código', 'Nº Pedido', 'Pedido'] if c in df_backlog.columns), None)
 
+                # 4. CONTADORES (KPIs)
                 c1, c2, c3 = st.columns(3)
                 with c1:
                     val_pecas = df_atrasados[col_qtd].sum() if col_qtd else 0
                     st.metric("Peças em Backlog", formatar_br(val_pecas))
                 with c2:
-                    st.metric("Pedidos em Backlog", formatar_br(df_atrasados['Nº Pedido'].nunique() if 'Nº Pedido' in df_atrasados.columns else len(df_atrasados)))
+                    val_pedidos = df_atrasados[col_pedido].nunique() if col_pedido else len(df_atrasados)
+                    st.metric("Tarefas em Backlog", formatar_br(val_pedidos))
                 with c3:
                     val_linhas = df_atrasados[col_linhas].sum() if col_linhas else 0
                     st.metric("Linhas em Backlog", formatar_br(val_linhas))
@@ -495,16 +571,21 @@ with monitor_box.container():
                     df_atrasados['Status_Atraso'] = df_atrasados['Dias_Atraso'].apply(categorizar_atraso)
                     df_atrasados = df_atrasados.sort_values('Dias_Atraso', ascending=False)
 
-                    cols_show = ['Status_Atraso', col_data, 'Nº Pedido', 'Dias_Atraso']
-                    cols_show = [c for c in cols_show if c in df_atrasados.columns]
+                    # CORREÇÃO 3: Usar 'Criado em' e 'Código' na tabela (colunas reais)
+                    # CORREÇÃO 4: Adicionar 'Tipo' (Picking/Packing) para contexto
+                    cols_show = ['Status_Atraso', 'Tipo', 'Criado em', col_pedido, 'Dias_Atraso']
+                    cols_show = [c for c in cols_show if c and c in df_atrasados.columns]
 
                     st.dataframe(
                         df_atrasados[cols_show],
                         use_container_width=True,
                         hide_index=True,
                         column_config={
-                            col_data: st.column_config.DateColumn("Integração", format="DD/MM/YYYY"),
-                            "Status_Atraso": "Gravidade"
+                            'Criado em': st.column_config.TextColumn("Integração"),
+                            'Status_Atraso': "Gravidade",
+                            col_pedido: "Cód. Tarefa",
+                            'Tipo': "Tipo",
+                            'Dias_Atraso': "Dias Atraso"
                         }
                     )
                 else:
