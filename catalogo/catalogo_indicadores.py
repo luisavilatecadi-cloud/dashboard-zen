@@ -164,7 +164,7 @@ st.markdown('<p class="hero-subtitle">Gestão ZEN • Inteligência de Dados</p>
 # 4. Grid de Dashboards
 st.markdown('<p class="category-title">Dashboards Disponíveis</p>', unsafe_allow_html=True)
 
-col1, col2, col3, col4 = st.columns(4)
+col1, col2, col3, col4, col5 = st.columns(5)
 
 with col1:
     st.markdown(f"""
@@ -198,6 +198,29 @@ with col3:
             <div class="card-content">
                 <div class="card-title-text">Análise de Pulos</div>
                 <div class="card-desc">Monitoramento de produtividade e recorrência de endereços (Pulos Reais).</div>
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+with col4:
+    st.markdown("""
+        <div class="netflix-card">
+            <a href="https://picking-abc-zen.streamlit.app/" target="_blank" class="full-card-link"></a>
+            <div class="card-banner">🔥</div>
+            <div class="card-content">
+                <div class="card-title-text">Picking ABC</div>
+                <div class="card-desc">Mapa de calor, curva ABC e análise de produtividade dos endereços.</div>
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+with col5:
+    st.markdown("""
+        <div class="netflix-card">
+            <a href="https://operacional-zen-acompanhamento.streamlit.app/" target="_blank" class="full-card-link"></a>
+            <div class="card-banner">📊</div>
+            <div class="card-content">
+                <div class="card-title-text">Operacional</div>
+                <div class="card-desc">Acompanhamento operacional e indicadores de performance diária.</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
