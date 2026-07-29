@@ -310,11 +310,20 @@ with monitor_box.container():
         if mostrar_sobra and capacidade:
             sobras = []
             carry = 0
-            for integrado_dia in df_plot['Integrado']:
-                total_considerado = integrado_dia + carry
-                excedente = max(0, total_considerado - capacidade)
-                sobras.append(excedente)
-                carry = excedente
+            for data_dia, integrado_dia in df_plot['Integrado'].items():
+                dia_semana = pd.Timestamp(data_dia).weekday()  # 0=Seg ... 5=Sáb, 6=Dom
+
+                if dia_semana >= 5:
+                    # Sábado/Domingo: não é dia de integração, sem teto de 3.000.
+                    # Tudo que "integrar" aqui só se acumula pro próximo dia útil.
+                    carry += integrado_dia
+                    sobras.append(0)
+                else:
+                    total_considerado = integrado_dia + carry
+                    excedente = max(0, total_considerado - capacidade)
+                    sobras.append(excedente)
+                    carry = excedente
+
             df_plot['Sobra'] = sobras
 
         df_plot = df_plot.tail(12).reset_index()
