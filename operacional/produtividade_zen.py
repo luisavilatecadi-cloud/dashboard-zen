@@ -286,7 +286,7 @@ with monitor_box.container():
     # A partir daqui, mantenha seu código das abas (if aba == 0, etc) 
     # APENAS GARANTA QUE ELES ESTEJAM COM UM "TAB" DE RECUO PARA A DIREITA
 
-    def criar_figura(df_real, df_int, col_real, col_int, titulo, op="sum", meta=None):
+    def criar_figura(df_real, df_int, col_real, col_int, titulo, op="sum", meta=None, mostrar_sobra=False, capacidade=None):
         # 1. Realizado
         if op == "sum":
             r = df_real.groupby('Data')[col_real].sum()
@@ -300,9 +300,24 @@ with monitor_box.container():
         else:
             i = pd.Series(dtype=float)
         
-        # Unir e tratar NaNs
+        # Unir e tratar NaNs — ordem cronológica completa (necessária pro cálculo da sobra)
         df_plot = pd.DataFrame({'Realizado': r, 'Integrado': i}).fillna(0)
-        df_plot = df_plot.sort_index().tail(30).reset_index()
+        df_plot = df_plot.sort_index()
+
+        # ── CÁLCULO DA SOBRA DE INTEGRAÇÃO (cascata dia a dia) ──
+        # Se o total considerado (integrado do dia + sobra recebida do dia anterior)
+        # ultrapassar a capacidade, o excedente "transborda" pro próximo dia.
+        if mostrar_sobra and capacidade:
+            sobras = []
+            carry = 0
+            for integrado_dia in df_plot['Integrado']:
+                total_considerado = integrado_dia + carry
+                excedente = max(0, total_considerado - capacidade)
+                sobras.append(excedente)
+                carry = excedente
+            df_plot['Sobra'] = sobras
+
+        df_plot = df_plot.tail(12).reset_index()
         
         # Formatação de Data
         meses_en_pt = {'JAN': 'JAN', 'FEB': 'FEV', 'MAR': 'MAR', 'APR': 'ABR', 'MAY': 'MAI', 
@@ -313,8 +328,14 @@ with monitor_box.container():
         for en, pt in meses_en_pt.items():
             df_plot['Data_Label'] = df_plot['Data_Label'].str.replace(en, pt)
         
-        fig = px.bar(df_plot, x='Data_Label', y=['Realizado', 'Integrado'], barmode='group',
-                    color_discrete_map={'Realizado': AZUL_TECADI, 'Integrado': AZUL_CLARO_TECADI},
+        y_cols = ['Realizado', 'Integrado']
+        color_map = {'Realizado': AZUL_TECADI, 'Integrado': AZUL_CLARO_TECADI}
+        if mostrar_sobra and capacidade:
+            y_cols.append('Sobra')
+            color_map['Sobra'] = '#F59E0B'  # laranja — sinaliza excedente/alerta
+
+        fig = px.bar(df_plot, x='Data_Label', y=y_cols, barmode='group',
+                    color_discrete_map=color_map,
                     text_auto='.0f')
         
         if meta:
@@ -455,7 +476,7 @@ with monitor_box.container():
             
         elif aba == 1: # LINHAS
             # col_int mudou para 'Linhas' (conforme sua imagem)
-            st.plotly_chart(criar_figura(df_f, df_i, 'Linhas montadas', 'Linhas', "Linhas: Realizado vs Integrado" , meta=3000), use_container_width=True)
+            st.plotly_chart(criar_figura(df_f, df_i, 'Linhas montadas', 'Linhas', "Linhas: Realizado vs Integrado", meta=3000, mostrar_sobra=True, capacidade=3000), use_container_width=True)
             st.markdown(
                     f"""
                     <div style='
