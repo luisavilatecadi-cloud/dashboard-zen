@@ -302,7 +302,7 @@ with monitor_box.container():
         
         # Unir e tratar NaNs
         df_plot = pd.DataFrame({'Realizado': r, 'Integrado': i}).fillna(0)
-        df_plot = df_plot.sort_index().tail(12).reset_index()
+        df_plot = df_plot.sort_index().tail(30).reset_index()
         
         # Formatação de Data
         meses_en_pt = {'JAN': 'JAN', 'FEB': 'FEV', 'MAR': 'MAR', 'APR': 'ABR', 'MAY': 'MAI', 
