@@ -603,6 +603,34 @@ with monitor_box.container():
 
                 st.markdown("---")
 
+                # --- RESUMO DE BACKLOG POR DATA ---
+                if not df_atrasados.empty:
+                    df_atrasados['Data_Integracao'] = df_atrasados['Data_Hora_Integracao'].dt.strftime('%d/%m/%Y')
+                
+                    agg_dict = {}
+                    if col_qtd: agg_dict[col_qtd] = 'sum'
+                    if col_linhas: agg_dict[col_linhas] = 'sum'
+                    if col_pedido: agg_dict[col_pedido] = 'nunique'
+                
+                    resumo_backlog = df_atrasados.groupby('Data_Integracao').agg(agg_dict).reset_index()
+                    resumo_backlog = resumo_backlog.sort_values('Data_Integracao')
+                
+                    rename_map = {}
+                    if col_qtd: rename_map[col_qtd] = 'Peças'
+                    if col_linhas: rename_map[col_linhas] = 'Linhas'
+                    if col_pedido: rename_map[col_pedido] = 'Tarefas'
+                    resumo_backlog = resumo_backlog.rename(columns=rename_map)
+                
+                    st.markdown("<h5 style='color: #1D569B;'>📅 Resumo por Data de Integração</h5>", unsafe_allow_html=True)
+                    st.dataframe(
+                        resumo_backlog,
+                        use_container_width=True,
+                        hide_index=True,
+                        column_config={'Data_Integracao': "Data Integração"}
+                    )
+                
+                st.markdown("---")
+
                 # 5. TABELA COM SIRENE
                 if not df_atrasados.empty:
                     def categorizar_atraso(dias):
