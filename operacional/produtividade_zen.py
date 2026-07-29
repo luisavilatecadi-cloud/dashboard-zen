@@ -47,7 +47,41 @@ def obter_data_atualizacao(df, coluna_data='Data'):
 
     except:
         return "Indisponível"
+def obter_data_atualizacao(df, coluna_data='Data'):
+    try:
+        data_max = pd.to_datetime(df[coluna_data], errors='coerce').max()
 
+        if pd.isna(data_max):
+            return "Sem data"
+
+        meses_pt = {
+            1: 'JAN', 2: 'FEV', 3: 'MAR', 4: 'ABR',
+            5: 'MAI', 6: 'JUN', 7: 'JUL', 8: 'AGO',
+            9: 'SET', 10: 'OUT', 11: 'NOV', 12: 'DEZ'
+        }
+
+        return f"{data_max.day:02d}/{meses_pt[data_max.month]} {data_max.strftime('%H:%M')}"
+
+    except:
+        return "Indisponível"
+
+
+def parse_criado_em(serie):
+    """Aceita tanto timestamp Unix em ms (número) quanto texto DD/MM/YYYY-HH:MM:SS."""
+    numerico = pd.to_numeric(serie, errors='coerce')
+    parsed = pd.to_datetime(numerico, unit='ms', errors='coerce')
+    mask_falhou = parsed.isna()
+    if mask_falhou.any():
+        parsed_texto = pd.to_datetime(
+            serie[mask_falhou],
+            format='%d/%m/%Y-%H:%M:%S',
+            errors='coerce'
+        )
+        parsed.loc[mask_falhou] = parsed_texto
+    return parsed
+
+
+# --- BLOCO DE CSS ÚNICO E DINÂMICO ---
 
 # --- BLOCO DE CSS ÚNICO E DINÂMICO ---
 st.markdown(f"""
@@ -525,11 +559,7 @@ with monitor_box.container():
                 # CORREÇÃO 1: A coluna correta é "Criado em" (formato: "DD/MM/YYYY-HH:MM:SS")
                 # As colunas 'Data', 'Hora', 'Data Integração' NÃO existem neste arquivo.
                 # Não separamos data e hora — já estão juntas em "Criado em".
-                df_backlog['Data_Hora_Integracao'] = pd.to_datetime(
-                    df_backlog['Criado em'],
-                    format='%d/%m/%Y-%H:%M:%S',
-                    errors='coerce'
-                )
+                df_backlog['Data_Hora_Integracao'] = parse_criado_em(df_backlog['Criado em'])
             
                 # Momento atual (sem fuso, para comparação direta)
                 fuso_br = pytz.timezone('America/Sao_Paulo')
@@ -546,6 +576,7 @@ with monitor_box.container():
             
                 # Filtro de Backlog: Data Limite ANTERIOR a hoje
                 df_atrasados = df_backlog[df_backlog['Data_Limite'] < agora].copy()
+                df_atrasados['Criado_Em_Fmt'] = df_atrasados['Data_Hora_Integracao'].dt.strftime('%d/%m/%Y %H:%M')
 
                 # 3. CÁLCULO DE DIAS DE ATRASO
                 if not df_atrasados.empty:
@@ -585,7 +616,7 @@ with monitor_box.container():
 
                     # CORREÇÃO 3: Usar 'Criado em' e 'Código' na tabela (colunas reais)
                     # CORREÇÃO 4: Adicionar 'Tipo' (Picking/Packing) para contexto
-                    cols_show = ['Status_Atraso', 'Tipo', 'Criado em', col_pedido, 'Dias_Atraso']
+                    cols_show = ['Status_Atraso', 'Tipo', 'Criado_Em_Fmt', col_pedido, 'Dias_Atraso']
                     cols_show = [c for c in cols_show if c and c in df_atrasados.columns]
 
                     st.dataframe(
@@ -593,7 +624,7 @@ with monitor_box.container():
                         use_container_width=True,
                         hide_index=True,
                         column_config={
-                            'Criado em': st.column_config.TextColumn("Integração"),
+                            'Criado_Em_Fmt': st.column_config.TextColumn("Integração"),
                             'Status_Atraso': "Gravidade",
                             col_pedido: "Cód. Tarefa",
                             'Tipo': "Tipo",
