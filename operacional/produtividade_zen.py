@@ -618,12 +618,21 @@ with monitor_box.container():
                     cols_show = ['Status_Atraso', 'Tipo', 'Criado em', col_pedido, 'Dias_Atraso']
                     cols_show = [c for c in cols_show if c and c in df_atrasados.columns]
 
+                    
+
+                    # Antes da tabela, adicione:
+                    df_atrasados['Criado_Fmt'] = df_atrasados['Data_Hora_Integracao'].dt.strftime('%d/%m/%Y %H:%M')
+                    
+                    # Troque a lista de colunas:
+                    cols_show = ['Status_Atraso', 'Tipo', 'Criado_Fmt', col_pedido, 'Dias_Atraso']
+                    cols_show = [c for c in cols_show if c and c in df_atrasados.columns]
+                    
                     st.dataframe(
                         df_atrasados[cols_show],
                         use_container_width=True,
                         hide_index=True,
                         column_config={
-                            'Criado em': st.column_config.TextColumn("Integração"),
+                            'Criado_Fmt': "Integração",
                             'Status_Atraso': "Gravidade",
                             col_pedido: "Cód. Tarefa",
                             'Tipo': "Tipo",
