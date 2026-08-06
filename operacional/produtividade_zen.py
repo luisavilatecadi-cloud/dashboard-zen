@@ -150,7 +150,7 @@ def load_all_data():
    
     try:
         df_real = pd.read_excel(io.BytesIO(requests.get(converter_link(urls["realizado"])).content))
-        df_real['Data'] = pd.to_datetime(df_real['Finalizada em'].astype(str).str.split('-').str[0], dayfirst=True, errors='coerce').dt.date
+        df_real['Data'] = pd.to_datetime(df_real['Finalizada em'], dayfirst=True, errors='coerce').dt.date
        
 # --- BLOCO INTEGRADOS (VERSÃO FINAL BLINDADA) ---
         response_int = requests.get(converter_link(urls["integrados"]))
@@ -225,7 +225,7 @@ df_f, df_i, df_p_proc, df_c, df_p_pul, erro = load_all_data()
 try:
     ultima_data = pd.to_datetime(
         df_f['Finalizada em'],
-        format='%d/%m/%Y-%H:%M:%S',
+        format='%d/%m/%Y %H:%M:%S',
         errors='coerce'
     ).max()
 
