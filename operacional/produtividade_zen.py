@@ -326,7 +326,7 @@ with monitor_box.container():
 
             df_plot['Sobra'] = sobras
 
-        df_plot = df_plot.tail(30).reset_index()
+        df_plot = df_plot.tail(12).reset_index()
         
         # Formatação de Data
         meses_en_pt = {'JAN': 'JAN', 'FEB': 'FEV', 'MAR': 'MAR', 'APR': 'ABR', 'MAY': 'MAI', 
