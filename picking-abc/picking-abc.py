@@ -3,6 +3,32 @@ import pandas as pd
 import plotly.graph_objects as go
 from io import BytesIO
 
+
+# --- LOGIN PADRÃO ---
+if "autenticado" not in st.session_state:
+    st.session_state.autenticado = False
+
+if not st.session_state.autenticado:
+    st.title("🔒 Login")
+    usuario = st.text_input("Usuário")
+    senha = st.text_input("Senha", type="password")
+
+    if st.button("Entrar"):
+        credenciais = st.secrets.get("credenciais", {})
+        dados_usuario = credenciais.get(usuario)
+
+        if dados_usuario and senha == dados_usuario.get("senha"):
+            st.session_state.autenticado = True
+            st.session_state.usuario_logado = usuario
+            st.rerun()
+        else:
+            st.error("Usuário ou senha inválidos.")
+
+    st.stop()
+# --- FIM LOGIN ---
+
+
+
 # ─────────────────────────────────────────────
 # 1. CONFIGURAÇÃO DA PÁGINA
 # ─────────────────────────────────────────────
