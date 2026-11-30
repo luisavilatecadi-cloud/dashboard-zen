@@ -194,6 +194,81 @@ st.markdown("""
         line-height: 1.3;
     }
 
+    /* CARD DESTAQUE - APP PRINCIPAL */
+    .featured-card {
+        position: relative;
+        display: flex;
+        background: linear-gradient(135deg, #0B1E33 0%, #133A68 100%);
+        border: 1px solid #009FE3;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 35px;
+        transition: transform 0.4s ease, box-shadow 0.4s ease;
+        box-shadow: 0 6px 18px rgba(0, 159, 227, 0.15);
+    }
+    .featured-card:hover {
+        transform: scale(1.01);
+        box-shadow: 0 10px 28px rgba(0, 159, 227, 0.35);
+    }
+    .featured-banner {
+        min-width: 170px;
+        background: linear-gradient(135deg, #1D569B 0%, #009FE3 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 56px;
+        color: #FFFFFF;
+    }
+    .featured-content {
+        padding: 22px 28px;
+        flex-grow: 1;
+    }
+    .featured-badge {
+        display: inline-block;
+        background: #009FE3;
+        color: #FFFFFF;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        padding: 3px 10px;
+        border-radius: 4px;
+        margin-bottom: 8px;
+    }
+    .featured-title {
+        color: #FFFFFF;
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .featured-desc {
+        color: #A0AEC0;
+        font-size: 14px;
+        margin-bottom: 14px;
+    }
+    .featured-modules {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .module-pill {
+        background: rgba(5, 12, 22, 0.55);
+        border: 1px solid #1D569B;
+        color: #FFFFFF;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 20px;
+    }
+    .module-pill i {
+        color: #009FE3;
+        margin-right: 6px;
+    }
+    @media (max-width: 768px) {
+        .featured-card { flex-direction: column; }
+        .featured-banner { min-height: 90px; }
+    }
+
     .footer {
         margin-top: 80px;
         padding: 30px;
@@ -222,6 +297,26 @@ with col_title:
     ''', unsafe_allow_html=True)
 
 
+# ================= APP PRINCIPAL (DESTAQUE) =================
+st.markdown("""
+    <div class="featured-card">
+        <a href="https://central-de-acuracidade-hzo9rmzpk84mnp2fbd3bec.streamlit.app/" target="_blank" class="full-card-link"></a>
+        <div class="featured-banner"><i class="fa-solid fa-bullseye"></i></div>
+        <div class="featured-content">
+            <span class="featured-badge">App Principal</span>
+            <div class="featured-title">Central de Acuracidade</div>
+            <div class="featured-desc">Plataforma central do setor: rotina diária, atividades, drones e divergências de estoque em um só lugar.</div>
+            <div class="featured-modules">
+                <span class="module-pill"><i class="fa-solid fa-calendar-check"></i>Report Diário</span>
+                <span class="module-pill"><i class="fa-solid fa-list-check"></i>Gestão de Atividades</span>
+                <span class="module-pill"><i class="fa-solid fa-helicopter"></i>Gestão do Drone</span>
+                <span class="module-pill"><i class="fa-solid fa-scale-unbalanced"></i>Controle de Faltas e Sobras</span>
+            </div>
+        </div>
+    </div>
+""", unsafe_allow_html=True)
+
+
 # ================= CATEGORIA: GERAL =================
 st.markdown('<div class="category-container"><p class="category-title">Geral</p></div>', unsafe_allow_html=True)
 
@@ -230,28 +325,16 @@ col_g1, col_g2, col_g3, col_g4, col_g5 = st.columns(5)
 with col_g1:
     st.markdown("""
         <div class="netflix-card">
-            <a href="https://acuracidade-drones-e-baterias.streamlit.app/" target="_blank" class="full-card-link"></a>
-            <div class="card-banner"><i class="fa-solid fa-battery-three-quarters" style="color: #A2E3A2;"></i></div>
+            <a href="https://appgeraldepulos-gbmnnrkbhz6jqfhwnyryft.streamlit.app/" target="_blank" class="full-card-link"></a>
+            <div class="card-banner"><i class="fa-solid fa-arrows-split-up-and-left" style="color: #D6A2E8;"></i></div>
             <div class="card-content">
-                <div class="card-title-text">Drones e Baterias</div>
-                <div class="card-desc">Controle de ciclos, inventários aéreos e autonomia de equipamentos.</div>
+                <div class="card-title-text">Análise de Pulos</div>
+                <div class="card-desc">Auditoria de pulos de picking consolidada para todos os clientes.</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
 
 with col_g2:
-    st.markdown("""
-        <div class="netflix-card">
-            <a href="https://acuracidade-report-diario.streamlit.app/" target="_blank" class="full-card-link"></a>
-            <div class="card-banner"><i class="fa-solid fa-calendar-check" style="color: #A9D6E5;"></i></div>
-            <div class="card-content">
-                <div class="card-title-text">Report Diário</div>
-                <div class="card-desc">Resumo e fechamento diário dos principais indicadores de inventário.</div>
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
-
-with col_g3:
     st.markdown("""
         <div class="netflix-card">
             <a href="https://pendencias-wms-fenix.streamlit.app/" target="_blank" class="full-card-link"></a>
@@ -294,18 +377,6 @@ with col2:
     """, unsafe_allow_html=True)
 
 with col3:
-    st.markdown(f"""
-        <div class="netflix-card">
-            <a href="https://acuracidade-zen-pulos.streamlit.app/" target="_blank" class="full-card-link"></a>
-            <div class="card-banner"><i class="fa-solid fa-arrows-split-up-and-left" style="color: #D6A2E8;"></i></div>
-            <div class="card-content">
-                <div class="card-title-text">Análise de Pulos</div>
-                <div class="card-desc">Monitoramento de produtividade e recorrência de endereços (Pulos Reais).</div>
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
-
-with col4:
     st.markdown("""
         <div class="netflix-card">
             <a href="https://picking-abc-zen.streamlit.app/" target="_blank" class="full-card-link"></a>
@@ -317,7 +388,7 @@ with col4:
         </div>
     """, unsafe_allow_html=True)
 
-with col5:
+with col4:
     st.markdown("""
         <div class="netflix-card">
             <a href="https://operacional-zen-acompanhamento.streamlit.app/" target="_blank" class="full-card-link"></a>
@@ -325,24 +396,6 @@ with col5:
             <div class="card-content">
                 <div class="card-title-text">Operacional</div>
                 <div class="card-desc">Acompanhamento operacional e indicadores de performance diária.</div>
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
-
-
-# ================= CATEGORIA: SESTINI =================
-st.markdown('<div class="category-container"><p class="category-title">Sestini</p></div>', unsafe_allow_html=True)
-
-col_s1, col_s2, col_s3, col_s4, col_s5 = st.columns(5)
-
-with col_s1:
-    st.markdown("""
-        <div class="netflix-card">
-            <a href="https://acuracidade-sestini-pulos.streamlit.app/" target="_blank" class="full-card-link"></a>
-            <div class="card-banner"><i class="fa-solid fa-suitcase-rolling" style="color: #FFD3B6;"></i></div>
-            <div class="card-content">
-                <div class="card-title-text">Sestini Pulos</div>
-                <div class="card-desc">Auditoria e controle de inconsistências de picking para o cliente Sestini.</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
@@ -422,11 +475,11 @@ with col_sis2:
 with col_sis3:
     st.markdown("""
         <div class="netflix-card">
-            <a href="http://cldtotvsbi:16020/bi/login.jsp" target="_blank" class="full-card-link"></a>
+            <a href="https://iflow.tecadi.com.br/" target="_blank" class="full-card-link"></a>
             <div class="card-banner"><i class="fa-solid fa-chart-line" style="color: #C5E1A5;"></i></div>
             <div class="card-content">
-                <div class="card-title-text">TOTVS BI</div>
-                <div class="card-desc">Plataforma oficial TOTVS para consultas corporativas e indicadores estratégicos.</div>
+                <div class="card-title-text">INSIGHT FLOW (IFLOW)</div>
+                <div class="card-desc">Plataforma de relatórios e BI corporativo da TECADI.</div>
             </div>
         </div>
     """, unsafe_allow_html=True)
