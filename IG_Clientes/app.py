@@ -18,7 +18,7 @@ from openpyxl.utils import get_column_letter
 st.set_page_config(page_title="Central de Inventário | TECADI", page_icon="📦", layout="wide")
 
 AZUL_ESCURO, AZUL, AZUL_CLARO = "#133A68", "#1D569B", "#009FE3"
-LARANJA, CINZA = "#E08A00", "#C9D3DE"
+CINZA, AMARELO, LARANJA, VERMELHO = "#C9D3DE", "#F0B23E", "#C96A00", "#B3261E"
 
 COLUNAS_OBRIGATORIAS = [
     "FILIAL", "INVENTARIO", "CODIGO_CLIENTE", "LOJA_CLIENTE", "ARMAZEM", "PRODUTO", "ENDERECO",
@@ -37,14 +37,13 @@ S_DIV_CONF = "2 contagens iguais, diverge do saldo"
 S_DIFERENTE = "Tudo diferente"
 SITUACOES = [S_NAO_CONTADO, S_OK_1A, S_RECONTAR, S_OK_REC, S_DIV_CONF, S_DIFERENTE]
 
-ACAO = {
-    S_NAO_CONTADO: "Realizar 1ª contagem",
-    S_OK_1A: "Nenhuma",
-    S_RECONTAR: "Recontar",
-    S_OK_REC: "Nenhuma",
-    S_DIV_CONF: "Analisar causa e avaliar ajuste",
-    S_DIFERENTE: "Nova contagem / análise em loco",
-}
+# Etapas do endereço
+E_AJUSTADO = "Ajustado"        # contagem confere com o saldo: não precisa de análise nem recontagem
+E_AJUSTAR = "A ajustar"        # contagem encerrada, mas ainda diverge do saldo
+
+# Locais
+FLOW_RACK, PICKING, PULMAO, SEM_LOCAL = "Flow rack", "Picking", "Pulmão", "Não identificado"
+LOCAIS = [PICKING, PULMAO, FLOW_RACK, SEM_LOCAL]
 
 st.markdown(
     f"""
@@ -69,6 +68,7 @@ header[data-testid="stHeader"], footer, #MainMenu, [data-testid="stToolbar"],
 .linha .t {{ display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
              font-size: .9rem; color: {AZUL_ESCURO}; margin-bottom: 5px; }}
 .barra {{ display: flex; gap: 2px; height: 14px; }}
+.kpi .barra {{ height: 8px; margin: 7px 0 6px; }}
 .barra i {{ display: block; height: 100%; min-width: 3px; border-radius: 3px; }}
 .leg {{ font-size: .8rem; color: #51657B; margin: 0 0 12px; }}
 .leg i {{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 0; }}
@@ -101,6 +101,21 @@ def iguais(a, b):
     if SEM_SKU in a or SEM_SKU in b:
         return sum(a.values()) == sum(b.values())
     return {k: v for k, v in a.items() if v} == {k: v for k, v in b.items() if v}
+
+
+def identificar_local(endereco):
+    """Flow rack: 14 caracteres terminando em letra.
+    Demais: rua = 3 primeiros caracteres; nível = 6º e 7º.
+    Picking: níveis 1 e 2 até a rua 08A; somente nível 1 a partir da 08B. O restante é pulmão.
+    """
+    endereco = endereco.upper()
+    if len(endereco) == 14 and endereco[-1].isalpha():
+        return FLOW_RACK
+    m = re.match(r"(\d{2})([A-Z])\d{2}(\d{2})", endereco)
+    if len(endereco) == 14 or not m or int(m.group(3)) == 0:
+        return SEM_LOCAL
+    rua, nivel = (int(m.group(1)), m.group(2)), int(m.group(3))
+    return PICKING if nivel <= (2 if rua <= (8, "A") else 1) else PULMAO
 
 
 def classificar(saldo, leituras):
@@ -213,11 +228,20 @@ def processar(conteudo):
         if tem_sem_sku and len(skus) > 1:
             alerta("Quantidade sem SKU em endereço multi-SKU", endereco, "Comparação feita pelo total do endereço")
         if leituras and SEM_SKU in leituras[-1] and status == "FI":
-            alerta("Finalizado sem SKU definido", endereco, "A última contagem não tem SKU")
+            alerta("Encerrado sem SKU definido", endereco, "A última contagem não tem SKU")
 
-        finalizado = status == "FI"
-        fase = "Finalizado" if finalizado else ("Pendente 1ª contagem" if feitas == 0 else f"Aguarda {feitas + 1}ª contagem")
+        encerrado = status == "FI"
         situacao = classificar(saldo, leituras)
+        if not encerrado:
+            etapa = f"Falta {feitas + 1}ª contagem"
+            acao = f"Realizar {feitas + 1}ª contagem"
+        elif iguais(leituras[-1], saldo):
+            etapa, acao = E_AJUSTADO, "Nenhuma"
+        else:
+            etapa, acao = E_AJUSTAR, "Analisar e ajustar"
+        local = identificar_local(endereco)
+        if local == SEM_LOCAL:
+            alerta("Local não identificado", endereco, "Endereço fora do padrão de picking, pulmão e flow rack")
         total_saldo = sum(saldo.values())
         ultima = sum(leituras[-1].values()) if leituras else None
 
@@ -225,16 +249,12 @@ def processar(conteudo):
         linha.update({
             "SKU": ", ".join(skus) or None,
             "SALDO": total_saldo if (g["tem_saldo"] or leituras) else None,
-            "ULTIMA": ultima,
             "DELTA": ultima - total_saldo if leituras else None,
             "FEITAS": feitas,
-            "PROXIMA": 0 if finalizado else feitas + 1,
-            "STATUS": status, "FASE": fase, "SITUACAO": situacao,
-            "ACAO": "Nenhuma" if situacao in (S_OK_1A, S_OK_REC) and finalizado
-                    else f"Realizar {feitas + 1}ª contagem" if not finalizado else ACAO[situacao],
+            "PROXIMA": 0 if encerrado else feitas + 1,
+            "RUA": endereco[:3], "LOCAL": local, "ETAPA": etapa, "SITUACAO": situacao, "ACAO": acao,
             "SKU_INDEFINIDO": tem_sem_sku,
             "OK_1A": bool(leituras) and iguais(leituras[0], saldo),
-            "OK_FINAL": bool(leituras) and iguais(leituras[-1], saldo),
         })
         for n, l in enumerate(leituras, start=1):
             linha[f"C{n}"] = sum(l.values())
@@ -246,7 +266,7 @@ def processar(conteudo):
             if SEM_SKU in contado and len(skus) == 1:
                 contado[skus[0]] = contado.get(skus[0], 0) + contado.pop(SEM_SKU)
             for sku in dict.fromkeys(list(saldo) + list(contado)):
-                por_sku.append({**dict(zip(CHAVE, chave)), "SKU": sku, "FINALIZADO": finalizado,
+                por_sku.append({**dict(zip(CHAVE, chave)), "LOCAL": local, "SKU": sku, "ENCERRADO": encerrado,
                                 "SALDO": saldo.get(sku, 0), "CONTADO": contado.get(sku, 0)})
 
     if not enderecos:
@@ -258,9 +278,9 @@ def processar(conteudo):
         if f"C{n}" not in df_end:
             df_end[f"C{n}"] = None
         df_end[f"C{n}"] = pd.to_numeric(df_end[f"C{n}"])
-    for c in ("SALDO", "ULTIMA", "DELTA"):
+    for c in ("SALDO", "DELTA"):
         df_end[c] = pd.to_numeric(df_end[c])
-    df_sku = pd.DataFrame(por_sku, columns=CHAVE + ["SKU", "FINALIZADO", "SALDO", "CONTADO"])
+    df_sku = pd.DataFrame(por_sku, columns=CHAVE + ["LOCAL", "SKU", "ENCERRADO", "SALDO", "CONTADO"])
     return bruto, df_end, df_sku, pd.DataFrame(alertas, columns=["Tipo", "Endereço", "Detalhe"]), n_cont
 
 
@@ -350,26 +370,45 @@ if df.empty:
     st.warning("Nenhum endereço para os filtros selecionados.")
     st.stop()
 
-df["RUA"] = df["ENDERECO"].str[:3]
-total = len(df)
-finalizados = int((df["STATUS"] == "FI").sum())
-pend_1a = int((df["FEITAS"] == 0).sum())
-recontar = total - finalizados - pend_1a
-contados_1a = int((df["FEITAS"] >= 1).sum())
-ok_1a = int(df["OK_1A"].sum())
-ok_final = int((df["OK_FINAL"] & (df["STATUS"] == "FI")).sum())
+qtd_local = df["LOCAL"].value_counts()
+local = st.pills("Local", [x for x in LOCAIS if x != SEM_LOCAL or qtd_local.get(x, 0)], key="local",
+                 format_func=lambda x: f"{x} ({inteiro(qtd_local.get(x, 0))})",
+                 help="Sem seleção, mostra todos os locais")
+if local:
+    df = df[df["LOCAL"] == local]
+    sku_df = sku_df[sku_df["LOCAL"] == local]
+if df.empty:
+    st.warning("Nenhum endereço neste local.")
+    st.stop()
 
-cartoes = [
-    ("Endereços", inteiro(total), "no inventário"),
-    ("Finalizados", pct(finalizados, total), f"{inteiro(finalizados)} endereços"),
-    ("Aguardam recontagem", inteiro(recontar), pct(recontar, total) + " do total"),
-    ("Pendentes 1ª contagem", inteiro(pend_1a), pct(pend_1a, total) + " do total"),
-    ("Assertividade 1ª contagem", pct(ok_1a, contados_1a), f"{inteiro(ok_1a)} de {inteiro(contados_1a)} contados"),
-    ("Acuracidade parcial", pct(ok_final, finalizados), f"{inteiro(ok_final)} de {inteiro(finalizados)} finalizados"),
-]
-st.markdown('<div class="kpis">' + "".join(
-    f'<div class="kpi"><div class="r">{r}</div><div class="v">{v}</div><div class="d">{d}</div></div>'
-    for r, v, d in cartoes) + "</div>", unsafe_allow_html=True)
+total = len(df)
+ajustados = int((df["ETAPA"] == E_AJUSTADO).sum())
+a_ajustar = int((df["ETAPA"] == E_AJUSTAR).sum())
+
+
+def cartao(rotulo, valor, detalhe, partes=()):
+    faixa = "".join(f'<i style="flex:{v} 1 0;background:{cor}"></i>' for v, cor in partes if v)
+    return (f'<div class="kpi"><div class="r">{rotulo}</div><div class="v">{valor}</div>'
+            f'<div class="barra">{faixa}</div><div class="d">{detalhe}</div></div>')
+
+
+# Um único bloco: total, uma contagem por cartão e o resultado
+cartoes = [cartao("Endereços", inteiro(total), "no inventário")]
+resumo = []
+for n in range(1, n_cont + 1):
+    feitos = int((df["FEITAS"] >= n).sum())
+    faltam = int((df["PROXIMA"] == n).sum())
+    base_n = feitos + faltam
+    cartoes.append(
+        cartao(f"{n}ª contagem", pct(feitos, base_n), f"{inteiro(feitos)} feitos · {inteiro(faltam)} faltam",
+               [(feitos, AZUL), (faltam, CINZA)])
+        if base_n else cartao(f"{n}ª contagem", "-", "nenhum endereço"))
+    resumo.append({"Contagem": f"{n}ª", "Endereços": base_n, "Feitos": feitos, "Faltam": faltam,
+                   "% feito": round(feitos / base_n * 100, 1) if base_n else None})
+cartoes.append(cartao("Ajustados", pct(ajustados, total), f"{inteiro(ajustados)} de {inteiro(total)}",
+                      [(ajustados, AZUL), (total - ajustados, CINZA)]))
+cartoes.append(cartao("A ajustar", inteiro(a_ajustar), "divergentes sem ajuste"))
+st.markdown('<div class="kpis">' + "".join(cartoes) + "</div>", unsafe_allow_html=True)
 
 aba_and, aba_comp, aba_lista, aba_sku, aba_alerta = st.tabs(
     ["Andamento", "Comparador", "Lista de contagem", "Divergência por SKU", f"Alertas ({len(alertas)})"])
@@ -378,78 +417,95 @@ NOMES_CONT = {f"C{n}": f"{n}ª contagem" for n in range(1, n_cont + 1)}
 
 # --- ANDAMENTO --------------------------------------------------------------
 with aba_and:
-    st.subheader("Por contagem")
-    st.markdown(legenda([(AZUL, "Feitos"), (CINZA, "Pendentes")]), unsafe_allow_html=True)
-    html, resumo = "", []
-    for n in range(1, n_cont + 1):
-        feitos = int((df["FEITAS"] >= n).sum())
-        pendentes = int((df["PROXIMA"] == n).sum())
-        necessarios = feitos + pendentes
-        texto = (f"{inteiro(feitos)} feitos · {inteiro(pendentes)} pendentes · {pct(feitos, necessarios)}"
-                 if necessarios else "nenhum endereço até o momento")
-        html += barra(f"{n}ª contagem", texto,
-                      [(feitos, AZUL, "Feitos"), (pendentes, CINZA, "Pendentes")] if necessarios else [])
-        resumo.append({"Contagem": f"{n}ª", "Endereços": necessarios, "Feitos": feitos, "Pendentes": pendentes,
-                       "% feito": round(feitos / necessarios * 100, 1) if necessarios else None})
-    st.markdown(html, unsafe_allow_html=True)
-    st.caption("A partir da 2ª contagem, a base é só o que precisou de recontagem. "
-               "O total pode crescer conforme surgem novas divergências.")
+    visao = st.segmented_control("Ver por", ["Rua", "Local"], default="Rua", key="visao") or "Rua"
+    grupo_col = "RUA" if visao == "Rua" else "LOCAL"
 
-    st.subheader("Por rua")
-    st.markdown(legenda([(AZUL, "Finalizados"), (LARANJA, "Aguardam recontagem"), (CINZA, "Pendentes 1ª contagem")]),
-                unsafe_allow_html=True)
-    ruas = df.assign(
-        Finalizados=df["STATUS"] == "FI",
-        Pendentes=df["FEITAS"] == 0,
-        Recontagem=(df["STATUS"] != "FI") & (df["FEITAS"] > 0),
-    ).groupby("RUA").agg(Endereços=("ENDERECO", "size"), Finalizados=("Finalizados", "sum"),
-                         Recontagem=("Recontagem", "sum"), Pendentes=("Pendentes", "sum")).reset_index()
-    st.markdown("".join(
-        barra(r["RUA"],
-              f"{inteiro(r['Finalizados'])} finalizados · {inteiro(r['Recontagem'])} recontagem · "
-              f"{inteiro(r['Pendentes'])} pendentes · {pct(r['Finalizados'], r['Endereços'])}",
-              [(r["Finalizados"], AZUL, "Finalizados"), (r["Recontagem"], LARANJA, "Aguardam recontagem"),
-               (r["Pendentes"], CINZA, "Pendentes 1ª contagem")])
-        for r in ruas.to_dict("records")), unsafe_allow_html=True)
-    st.caption("Rua = 3 primeiros caracteres do endereço.")
+    cores = {1: CINZA, 2: AMARELO}
+    etapas = [(E_AJUSTADO, "Ajustados", AZUL), (E_AJUSTAR, "A ajustar", VERMELHO)]
+    etapas += [(f"Falta {n}ª contagem", f"Falta {n}ª", cores.get(n, LARANJA)) for n in range(1, n_cont + 1)]
+    st.markdown(legenda([(cor, nome) for _, nome, cor in etapas]), unsafe_allow_html=True)
+
+    quadro = pd.crosstab(df[grupo_col], df["ETAPA"]).reindex(columns=[e for e, _, _ in etapas], fill_value=0)
+    html = ""
+    for nome_grupo, linha in quadro.iterrows():
+        soma = int(linha.sum())
+        textos = [f"{nome} {inteiro(linha[e])}" for e, nome, _ in etapas if linha[e]]
+        html += barra(f"{nome_grupo} ({inteiro(soma)})",
+                      " · ".join(textos) + f" · {pct(linha[E_AJUSTADO], soma)} ajustado",
+                      [(int(linha[e]), cor, nome) for e, nome, cor in etapas])
+    st.markdown(html, unsafe_allow_html=True)
 
     with st.expander("Ver números em tabela"):
-        st.dataframe(pd.DataFrame(resumo), hide_index=True, width="stretch")
-        ruas["% finalizado"] = (ruas["Finalizados"] / ruas["Endereços"] * 100).round(1)
-        st.dataframe(ruas.rename(columns={"RUA": "Rua"}), hide_index=True, width="stretch")
+        tab_grupo = quadro.rename(columns={e: nome for e, nome, _ in etapas})
+        tab_grupo.insert(0, "Endereços", quadro.sum(axis=1))
+        tab_grupo["% ajustado"] = (quadro[E_AJUSTADO] / quadro.sum(axis=1) * 100).round(1)
+        st.dataframe(tab_grupo.rename_axis(visao).reset_index(), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame(resumo), hide_index=True, width="stretch", placeholder="")
+        contados_1a, ok_1a = int((df["FEITAS"] >= 1).sum()), int(df["OK_1A"].sum())
+        st.caption(f"Assertividade da 1ª contagem: {pct(ok_1a, contados_1a)} "
+                   f"({inteiro(ok_1a)} de {inteiro(contados_1a)} contados bateram com o saldo). "
+                   "Da 2ª contagem em diante, a base é só o que precisou de recontagem.")
 
 # --- COMPARADOR -------------------------------------------------------------
+PREFIXO = "filtro_"
+
+
+def limpar_filtros():
+    for k in list(st.session_state):
+        if k == "situacoes" or k.startswith(PREFIXO):
+            del st.session_state[k]
+
+
+def filtrar_coluna(dados, coluna, area):
+    """Desenha o filtro da coluna conforme o tipo e devolve os dados filtrados."""
+    serie = dados[coluna]
+    if coluna in ("Endereço", "SKU"):
+        texto = area.text_input(coluna, key=PREFIXO + coluna, placeholder="Um ou vários",
+                                help="Aceita parte do código e lista colada do Excel")
+        termos = [t for t in re.split(r"[\s,;]+", texto or "") if t]
+        if not termos:
+            return None
+        return serie.fillna("").str.contains("|".join(map(re.escape, termos)), case=False)
+    if pd.api.types.is_numeric_dtype(serie):
+        a, b = area.columns(2)
+        de = a.number_input(f"{coluna}: de", value=None, step=1.0, format="%g", key=f"{PREFIXO}{coluna}_de")
+        ate = b.number_input("até", value=None, step=1.0, format="%g", key=f"{PREFIXO}{coluna}_ate")
+        if de is None and ate is None:
+            return None
+        return serie.notna() & (serie >= (de if de is not None else float("-inf"))) & (
+            serie <= (ate if ate is not None else float("inf")))
+    escolha = area.multiselect(coluna, sorted(serie.dropna().unique()), key=PREFIXO + coluna, placeholder="Todos")
+    return serie.isin(escolha) if escolha else None
+
+
 with aba_comp:
+    identificacao = {c: opcoes[c] for c in ativos}
+    tabela = df[[*identificacao, "LOCAL", "RUA", "ENDERECO", "SKU", "SALDO", *NOMES_CONT, "DELTA", "SITUACAO",
+                 "ETAPA", "ACAO", "SKU_INDEFINIDO"]].rename(columns={
+                     **identificacao, **NOMES_CONT, "LOCAL": "Local", "RUA": "Rua", "ENDERECO": "Endereço",
+                     "SALDO": "Saldo", "DELTA": "Diferença", "SITUACAO": "Situação", "ETAPA": "Etapa",
+                     "ACAO": "Próxima ação", "SKU_INDEFINIDO": "Contagem sem SKU"})
+    tabela["Contagem sem SKU"] = tabela["Contagem sem SKU"].map({True: "Sim", False: "Não"})
+
     qtd = df["SITUACAO"].value_counts()
     situacoes = st.pills("Situação (selecione uma ou mais)", SITUACOES, selection_mode="multi",
-                         format_func=lambda s: f"{s} ({inteiro(qtd.get(s, 0))})", key="situacoes")
-    f1, f2, f3, f4 = st.columns([2, 2, 3, 2])
-    fases = f1.multiselect("Fase", sorted(df["FASE"].unique()), placeholder="Todas")
-    ruas_sel = f2.multiselect("Rua", sorted(df["RUA"].unique()), placeholder="Todas")
-    busca = f3.text_input("Buscar endereço ou SKU")
-    minimo = f4.number_input("Diferença mínima (un.)", min_value=0, value=0, step=1)
+                         format_func=lambda x: f"{x} ({inteiro(qtd.get(x, 0))})", key="situacoes")
+    c1, c2 = st.columns([6, 1], vertical_alignment="bottom")
+    filtraveis = [c for c in tabela.columns if c != "Situação"]
+    escolhidas = c1.multiselect("Colunas para filtrar", filtraveis, key=PREFIXO + "colunas",
+                                default=["Rua", "Endereço", "SKU", "Etapa", "Diferença"])
+    c2.button("Limpar filtros", on_click=limpar_filtros, width="stretch")
 
-    vis = df
+    mascara_tab = pd.Series(True, index=tabela.index)
     if situacoes:
-        vis = vis[vis["SITUACAO"].isin(situacoes)]
-    if fases:
-        vis = vis[vis["FASE"].isin(fases)]
-    if ruas_sel:
-        vis = vis[vis["RUA"].isin(ruas_sel)]
-    if busca.strip():
-        termo = busca.strip()
-        vis = vis[vis["ENDERECO"].str.contains(termo, case=False, regex=False)
-                  | vis["SKU"].fillna("").str.contains(termo, case=False, regex=False)]
-    if minimo:
-        vis = vis[vis["DELTA"].abs() >= minimo]
-
-    identificacao = {c: opcoes[c] for c in ativos}
-    tabela = vis[[*identificacao, "ENDERECO", "SKU", "SALDO", *NOMES_CONT, "DELTA", "SITUACAO", "FASE", "ACAO",
-                  "SKU_INDEFINIDO"]].rename(columns={
-                      **identificacao, **NOMES_CONT, "ENDERECO": "Endereço", "SALDO": "Saldo", "DELTA": "Diferença",
-                      "SITUACAO": "Situação", "FASE": "Fase", "ACAO": "Próxima ação",
-                      "SKU_INDEFINIDO": "Contagem sem SKU"}).reset_index(drop=True)
-    tabela["Contagem sem SKU"] = tabela["Contagem sem SKU"].map({True: "Sim", False: ""})
+        mascara_tab &= tabela["Situação"].isin(situacoes)
+    for i in range(0, len(escolhidas), 5):
+        for area, coluna in zip(st.columns(5), escolhidas[i:i + 5]):
+            condicao = filtrar_coluna(tabela, coluna, area)
+            if condicao is not None:
+                mascara_tab &= condicao
+    vis = df[mascara_tab]
+    tabela = tabela[mascara_tab].reset_index(drop=True)
 
     st.caption(f"{inteiro(len(tabela))} de {inteiro(total)} endereços. Diferença = última contagem − saldo. "
                "Selecione uma linha para ver o detalhe.")
@@ -466,19 +522,19 @@ with aba_comp:
             mascara &= bruto[c].fillna("") == alvo[c]
         st.markdown(f"**Linhas originais do endereço {alvo['ENDERECO']}**")
         st.dataframe(bruto[mascara].drop(columns=[c for c in CHAVE if c != "ENDERECO"]), hide_index=True,
-                     width="stretch")
+                     width="stretch", placeholder="")
 
 # --- LISTA DE CONTAGEM ------------------------------------------------------
 with aba_lista:
     l1, l2, l3 = st.columns([3, 2, 2])
-    tipo = l1.radio("Listar", ["Recontagens", "Pendentes 1ª contagem", "Todos"], horizontal=True)
+    tipo = l1.radio("Listar", ["Recontagens", "Falta 1ª contagem", "Todos"], horizontal=True)
     ruas_lista = l2.multiselect("Rua", sorted(df["RUA"].unique()), placeholder="Todas", key="ruas_lista")
     cega = l3.toggle("Lista cega", value=True, help="Oculta SKU, saldo e contagens anteriores do conferente")
 
-    lista = df[df["STATUS"] != "FI"]
+    lista = df[df["PROXIMA"] > 0]
     if tipo == "Recontagens":
         lista = lista[lista["FEITAS"] > 0]
-    elif tipo == "Pendentes 1ª contagem":
+    elif tipo == "Falta 1ª contagem":
         lista = lista[lista["FEITAS"] == 0]
     if ruas_lista:
         lista = lista[lista["RUA"].isin(ruas_lista)]
@@ -486,7 +542,7 @@ with aba_lista:
 
     saida = pd.DataFrame({
         "Filial": lista["FILIAL"], "Inventário": lista["INVENTARIO"], "Armazém": lista["ARMAZEM"],
-        "Rua": lista["RUA"], "Endereço": lista["ENDERECO"],
+        "Local": lista["LOCAL"], "Rua": lista["RUA"], "Endereço": lista["ENDERECO"],
         "Contagem": lista["PROXIMA"].map(lambda n: f"{n}ª"),
     })
     if cega:
@@ -505,7 +561,7 @@ with aba_lista:
 # --- DIVERGÊNCIA POR SKU ----------------------------------------------------
 with aba_sku:
     previa = st.toggle("Incluir endereços que ainda aguardam recontagem (prévia)", value=False)
-    dsku = sku_df if previa else sku_df[sku_df["FINALIZADO"].astype(bool)]
+    dsku = sku_df if previa else sku_df[sku_df["ENCERRADO"].astype(bool)]
     dsku = dsku.assign(DIF=dsku["CONTADO"] - dsku["SALDO"])
     dsku = dsku[dsku["DIF"] != 0]
     if dsku.empty:
